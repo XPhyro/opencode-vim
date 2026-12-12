@@ -1,12 +1,19 @@
 import { createEffect, onCleanup, type Accessor } from "solid-js"
-import type { TextareaRenderable } from "@opentui/core"
+import type { KeyEvent, Renderable, TextareaRenderable } from "@opentui/core"
+import type { CommandContext } from "@opentui/keymap"
 import { useRenderer } from "@opentui/solid"
 import { useClipboard } from "../../context/clipboard"
 import { useSync } from "../../context/sync"
 import { useDialog } from "../../ui/dialog"
 import { useToast } from "../../ui/toast"
 import { useTuiConfig } from "../../config"
-import { OPENCODE_COPY_MODE, OPENCODE_VIM_MODE_KEY, useOpencodeKeymap, useOpencodeModeStack } from "../../keymap"
+import {
+  OPENCODE_COPY_MODE,
+  OPENCODE_VIM_MODE_KEY,
+  useBindings,
+  useOpencodeKeymap,
+  useOpencodeModeStack,
+} from "../../keymap"
 import { useVimEnabled } from "../vim"
 import { createVimState, type VimMode, type VimRegister, type VimSnapshot } from "../vim/vim-state"
 import { createVimHandler, vimLangmapKeyName } from "../vim/vim-handler"
@@ -443,6 +450,22 @@ export function usePromptVim(opts: {
       }, 70)
     },
   })
+
+  const handleTab = (ctx: CommandContext<Renderable, KeyEvent>) => vim.handleKey(ctx.event)
+  useBindings(() => ({
+    target: opts.inputTarget,
+    priority: 100,
+    enabled:
+      opts.inputTarget() !== undefined &&
+      !opts.disabled() &&
+      vimEnabled() &&
+      opts.mode() === "normal" &&
+      (vimState.isInsert() || vimState.isVisual()),
+    bindings: [
+      { key: "tab", desc: "Indent", group: "Prompt", cmd: handleTab },
+      { key: "shift+tab", desc: "Unindent", group: "Prompt", cmd: handleTab },
+    ],
+  }))
 
   return {
     vim,

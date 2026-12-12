@@ -972,6 +972,66 @@ export function insertLineStart(textarea: TextareaRenderable) {
   textarea.cursorOffset = firstNonWhitespace(text, textarea.cursorOffset)
 }
 
+const spaceIndent = "    "
+
+function lineIndent(line: string) {
+  if (line.startsWith("\t")) return "\t"
+  if (line.startsWith(" ")) return spaceIndent
+}
+
+function preferredIndent(lines: string[]) {
+  let tabs = 0
+  let spaces = 0
+  for (const line of lines) {
+    if (line.startsWith("\t")) tabs++
+    if (line.startsWith(" ")) spaces++
+  }
+  return tabs > spaces ? "\t" : spaceIndent
+}
+
+function selectedRows(textarea: TextareaRenderable, anchor: number) {
+  const row = textarea.logicalCursor.row
+  const other = textarea.editBuffer.offsetToPosition(anchor)?.row ?? row
+  return { first: Math.min(row, other), last: Math.max(row, other) }
+}
+
+export function indentLines(textarea: TextareaRenderable, unindent: boolean, anchor = textarea.cursorOffset) {
+  const lines = textarea.plainText.split("\n")
+  const { first, last } = selectedRows(textarea, anchor)
+  let cursor = textarea.cursorOffset
+  let fallback: string | undefined
+  clearSelection(textarea)
+
+  // Edit bottom-up so earlier line starts stay fixed. OpenTUI offsets count cells, not string indices.
+  for (let row = last; row >= first; row--) {
+    const line = lines[row]
+    const start = textarea.editBuffer.getLineStartOffset(row)
+    let delta: number
+    if (unindent) {
+      let width = 0
+      if (line.startsWith("\t")) {
+        textarea.cursorOffset = start
+        textarea.moveCursorRight()
+        width = textarea.logicalCursor.col
+      } else {
+        while (width < spaceIndent.length && line[width] === " ") width++
+      }
+      if (!width) continue
+      textarea.deleteRange(row, 0, row, width)
+      delta = -width
+    } else {
+      const indent = lineIndent(line) ?? (fallback ??= preferredIndent(lines))
+      textarea.cursorOffset = start
+      textarea.insertText(indent)
+      delta = textarea.cursorOffset - start
+    }
+    if (cursor >= start) cursor = Math.max(start, cursor + delta)
+    if (anchor >= start) anchor = Math.max(start, anchor + delta)
+  }
+  textarea.cursorOffset = cursor
+  return anchor
+}
+
 export function openLineBelow(textarea: TextareaRenderable) {
   const text = textarea.plainText
   const end = lineEnd(text, textarea.cursorOffset)
@@ -1182,14 +1242,17 @@ export function pasteOverVisualSelection(
 }
 
 export function syncSelection(textarea: TextareaRenderable, anchor: number, linewise = false) {
-  const text = textarea.plainText
   const cursor = textarea.cursorOffset
   let lo = Math.min(anchor, cursor)
   let hi = Math.max(anchor + 1, cursor + 1)
   if (linewise) {
-    lo = lineStart(text, lo)
-    hi = lineEnd(text, hi - 1)
-    if (hi < text.length) hi++
+    const { first, last } = selectedRows(textarea, anchor)
+    lo = textarea.editBuffer.getLineStartOffset(first)
+    if (last + 1 < textarea.lineCount) hi = textarea.editBuffer.getLineStartOffset(last + 1)
+    else {
+      textarea.cursorOffset = Math.max(anchor, cursor)
+      hi = textarea.editBuffer.getEOL().offset
+    }
   }
   const ta = textarea as any
   const forward = cursor >= anchor

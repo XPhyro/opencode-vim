@@ -21,6 +21,7 @@ import {
   firstNonWhitespace,
   firstNonWhitespaceOperation,
   getLineColumn,
+  indentLines,
   insertLineStart,
   joinLines,
   lineBeginningOperation,
@@ -975,6 +976,17 @@ export function createVimHandler(input: {
     const hadCount = !!input.state.count()
     if (!preservesWantedColumn(event, key)) clearWantedColumn()
     if (!preservesVisualWantedColumn(event, key)) clearVisualWantedColumn()
+
+    if (key === "tab" && !hasModifier(event)) {
+      if (!input.state.isVisual()) return false
+      input.state.clearPending()
+      edit(() => {
+        const anchor = indentLines(input.textarea(), !!event.shift, input.state.anchor() ?? undefined)
+        input.state.setAnchor(anchor)
+      })
+      event.preventDefault()
+      return true
+    }
 
     if (input.state.pending() === "r") {
       if (hasModifier(event)) {
@@ -2322,6 +2334,13 @@ export function createVimHandler(input: {
       }
 
       if (input.state.isInsert()) {
+        if (event.name === "tab" && !hasModifier(event)) {
+          clearEscapePending()
+          indentLines(input.textarea(), !!event.shift)
+          event.preventDefault()
+          return true
+        }
+
         // Escape always takes priority over pending escape sequence
         if (event.name === "escape") {
           clearEscapePending()

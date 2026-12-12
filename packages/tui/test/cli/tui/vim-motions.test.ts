@@ -59,6 +59,12 @@ function createTextarea(text: string, opts?: { strict?: boolean }) {
     get logicalCursor() {
       return offsetToRowCol(textarea.plainText, textarea.cursorOffset)
     },
+    get lineCount() {
+      return textarea.plainText.split("\n").length
+    },
+    moveCursorRight() {
+      textarea.cursorOffset++
+    },
     setText(value: string) {
       textarea.plainText = value
       textarea.cursorOffset = Math.min(textarea.cursorOffset, value.length)
@@ -115,6 +121,13 @@ function createTextarea(text: string, opts?: { strict?: boolean }) {
       },
     },
     editBuffer: {
+      getLineStartOffset(row: number) {
+        return rowColToOffset(textarea.plainText, row, 0)
+      },
+      getEOL() {
+        const end = textarea.plainText.indexOf("\n", textarea.cursorOffset)
+        return { offset: end === -1 ? textarea.plainText.length : end }
+      },
       offsetToPosition(offset: number) {
         if (opts?.strict && offset > textarea.plainText.length) return null
         return offsetToRowCol(textarea.plainText, offset)
@@ -631,6 +644,76 @@ function createHandler(
     setMeta,
   }
 }
+
+describe("vim prompt indentation", () => {
+  test("normal mode leaves Tab and Shift+Tab to configured actions", () => {
+    const ctx = createHandler("  text")
+    for (const shift of [false, true]) {
+      const key = createEvent("tab", { shift })
+      expect(ctx.handler.handleKey(key.event)).toBe(false)
+      expect(key.prevented()).toBe(false)
+    }
+    expect(ctx.textarea.plainText).toBe("  text")
+  })
+
+  test("insert Tab indents at the line start and joins the current undo step", () => {
+    const ctx = createHandler("one\ntwo\nthree")
+    ctx.textarea.cursorOffset = 5
+    ctx.handler.handleKey(createEvent("i").event)
+    ctx.textarea.insertText("x")
+    const key = createEvent("tab", { sequence: "\t" })
+    expect(ctx.handler.handleKey(key.event)).toBe(true)
+    expect(key.prevented()).toBe(true)
+    expect(ctx.textarea.plainText).toBe("one\n    txwo\nthree")
+    expect(ctx.textarea.cursorOffset).toBe(10)
+    ctx.handler.handleKey(createEvent("escape").event)
+    ctx.handler.handleKey(createEvent("u").event)
+    expect(ctx.textarea.plainText).toBe("one\ntwo\nthree")
+  })
+
+  test.each([
+    ["\tfirst\n        second\nplain\n\tlast", "\tfirst\n        second\n\tplain\n\tlast"],
+    ["\tfirst\n        second\nplain", "\tfirst\n        second\n    plain"],
+    ["\tfirst\n\tsecond\n plain", "\tfirst\n\tsecond\n     plain"],
+    [" first\n second\n\tplain", " first\n second\n\t\tplain"],
+  ])("insert Tab respects local indentation or counts indented lines in %j", (text, expected) => {
+    const ctx = createHandler(text, { mode: "insert" })
+    ctx.textarea.cursorOffset = text.indexOf("plain")
+    ctx.handler.handleKey(createEvent("tab").event)
+    expect(ctx.textarea.plainText).toBe(expected)
+    expect(ctx.textarea.cursorOffset).toBe(expected.indexOf("plain"))
+  })
+
+  test.each([
+    ["   text", "text"],
+    ["      text", "  text"],
+    ["  \ttext", "\ttext"],
+    ["\t\ttext", "\ttext"],
+    ["text\t", "text\t"],
+  ])("insert Shift+Tab removes at most one leading indent from %j", (text, expected) => {
+    const ctx = createHandler(text, { mode: "insert" })
+    const key = createEvent("tab", { shift: true })
+    expect(ctx.handler.handleKey(key.event)).toBe(true)
+    expect(key.prevented()).toBe(true)
+    expect(ctx.textarea.plainText).toBe(expected)
+    expect(ctx.textarea.cursorOffset).toBe(0)
+  })
+
+  test("a backward character selection indents whole lines as one undo step", () => {
+    const ctx = createHandler("top\none\ntwo\nend")
+    ctx.textarea.cursorOffset = 9
+    ctx.handler.handleKey(createEvent("v").event)
+    ctx.handler.handleKey(createEvent("k").event)
+    ctx.handler.handleKey(createEvent("tab").event)
+    expect(ctx.textarea.plainText).toBe("top\n    one\n    two\nend")
+    expect(ctx.textarea.editorView.getSelectedText()).toBe("ne\n    tw")
+    expect(ctx.textarea.cursorOffset).toBe(9)
+    expect(ctx.state.anchor()).toBe(17)
+    ctx.handler.handleKey(createEvent("escape").event)
+    ctx.handler.handleKey(createEvent("u").event)
+    expect(ctx.textarea.plainText).toBe("top\none\ntwo\nend")
+  })
+})
 
 describe("vim motion handler", () => {
   test("moves with h j k l and clamps to line", () => {

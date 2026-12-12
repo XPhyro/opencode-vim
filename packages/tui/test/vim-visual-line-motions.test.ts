@@ -64,6 +64,28 @@ async function createWrappedHandler(
   }
 }
 
+test("visual-line Tab and Shift+Tab keep mixed indentation and selection in editor offsets", async () => {
+  using ctx = await createWrappedHandler("\tbefore\n\tfoo\nbar\n baz")
+  const { textarea, handler, state } = ctx
+  textarea.cursorOffset = textarea.editBuffer.getLineStartOffset(1)
+  textarea.moveCursorRight()
+  const anchor = textarea.cursorOffset
+  handler.handleKey(createEvent("V"))
+  textarea.cursorOffset = textarea.editBuffer.getLineStartOffset(3) + 1
+  const cursor = textarea.cursorOffset
+
+  handler.handleKey(createEvent("tab"))
+  expect(textarea.plainText).toBe("\tbefore\n\t\tfoo\n\tbar\n     baz")
+  expect(textarea.editorView.getSelectedText()).toBe("\t\tfoo\n\tbar\n     baz")
+  expect(state.mode()).toBe("visual-line")
+
+  handler.handleKey({ ...createEvent("tab"), shift: true })
+  expect(textarea.plainText).toBe("\tbefore\n\tfoo\nbar\n baz")
+  expect(textarea.editorView.getSelectedText()).toBe("\tfoo\nbar\n baz")
+  expect(textarea.cursorOffset).toBe(cursor)
+  expect(state.anchor()).toBe(anchor)
+})
+
 describe("visual line motions (gj/gk)", () => {
   test("single logical line wraps into multiple display rows", async () => {
     using ctx = await createWrappedTextarea(WRAPPED)

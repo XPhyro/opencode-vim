@@ -68,6 +68,7 @@ Toggle via command palette > `Toggle vim mode`.
 | Find / till                    | `f`, `F`, `t`, `T`, `;`, `,`                                                                            |
 | Scroll                         | `Ctrl+e`, `Ctrl+y`, `Ctrl+d`, `Ctrl+u`, `Ctrl+f`, `Ctrl+b`                                              |
 | Insert / replace               | `i`, `I`, `a`, `A`, `o`, `O`, `R`                                                                       |
+| Indent / unindent              | `Tab`, `Shift+Tab` on the current line in insert mode or selected lines in either visual mode             |
 | Character / line edit          | `r`, `x`, `~`, `s`, `S`, `J`, `C`, `D`, `dd`, `cc`                                                      |
 | Word changes                   | `cw`, `cb`, `ce`, `cW`, `cE`, `ciw`, `caw`, `ciW`, `caW`                                                |
 | Word deletes                   | `dw`, `db`, `de`, `dW`, `dE`, `diw`, `daw`, `diW`, `daW`                                                |
@@ -89,6 +90,8 @@ Toggle via command palette > `Toggle vim mode`.
 | Commands                       | `:`, `:q`                                                                                               |
 
 Numeric count prefixes are supported for motions and common operators.
+
+`Tab` adds four spaces or one tab to match each line's indentation. Unindented lines follow the most common style in the prompt, with ties going to spaces. `Shift+Tab` removes up to four leading spaces or one leading tab. In normal mode, both keys run their configured actions.
 
 > [!NOTE]
 > `<leader>y` copies the prompt selection when present; configure it with `keybinds.prompt_copy_selection`.
