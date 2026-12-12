@@ -1,0 +1,28 @@
+packages/tui/src/component/prompt/vim.ts
+  s_82b481b0f2e125::t_b255d8d0d79d5d 454,465-469
+packages/tui/test/cli/tui/vim-motions.test.ts
+  s_82b481b0f2e125::t_dd53c6dcc8613c 68-70,705-738
+  s_82b481b0f2e125::t_f3994ef8d2fc1d 739
+packages/tui/src/component/vim/vim-motions.ts
+  s_82b481b0f2e125::t_b255d8d0d79d5d 998-1004
+packages/tui/src/component/vim/vim-handler.ts
+  s_82b481b0f2e125::t_b255d8d0d79d5d 25,2338-2339,2341
+README.md
+  s_82b481b0f2e125::t_dd53c6dcc8613c 72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8ffb47d2e22e301be9bd6fb6a0f955a33347fbc8",
+  "prompts": {},
+  "sessions": {
+    "s_82b481b0f2e125": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d9440656cffeA1Q08gxcBLPOPI",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Berke Kocaoğlu <berke.kocaoglu@icloud.com>"
+    }
+  }
+}
