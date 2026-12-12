@@ -65,6 +65,9 @@ function createTextarea(text: string, opts?: { strict?: boolean }) {
     moveCursorRight() {
       textarea.cursorOffset++
     },
+    getTextRange(start: number, end: number) {
+      return textarea.plainText.slice(start, end)
+    },
     setText(value: string) {
       textarea.plainText = value
       textarea.cursorOffset = Math.min(textarea.cursorOffset, value.length)
@@ -697,6 +700,41 @@ describe("vim prompt indentation", () => {
     expect(key.prevented()).toBe(true)
     expect(ctx.textarea.plainText).toBe(expected)
     expect(ctx.textarea.cursorOffset).toBe(0)
+  })
+
+  test("insert Backspace unindents one level at a time and stops at the line start", () => {
+    const ctx = createHandler("top\n      text", { mode: "insert" })
+    ctx.textarea.cursorOffset = 10
+    for (const spaces of [2, 0]) {
+      const key = createEvent("backspace")
+      expect(ctx.handler.handleKey(key.event)).toBe(true)
+      expect(key.prevented()).toBe(true)
+      expect(ctx.textarea.plainText).toBe(`top\n${" ".repeat(spaces)}text`)
+      expect(ctx.textarea.cursorOffset).toBe(4 + spaces)
+    }
+    const key = createEvent("backspace")
+    expect(ctx.handler.handleKey(key.event)).toBe(false)
+    expect(key.prevented()).toBe(false)
+  })
+
+  test("insert Backspace inside mixed indentation removes one leading tab", () => {
+    const ctx = createHandler("\t    text", { mode: "insert" })
+    ctx.textarea.cursorOffset = 3
+    ctx.handler.handleKey(createEvent("backspace").event)
+    expect(ctx.textarea.plainText).toBe("    text")
+    expect(ctx.textarea.cursorOffset).toBe(2)
+  })
+
+  test("insert Backspace leaves interior spaces, word deletion and selections to the editor", () => {
+    const ctx = createHandler("    a  b", { mode: "insert" })
+    ctx.textarea.cursorOffset = 7
+    expect(ctx.handler.handleKey(createEvent("backspace").event)).toBe(false)
+    ctx.textarea.cursorOffset = 4
+    expect(ctx.handler.handleKey(createEvent("backspace", { ctrl: true }).event)).toBe(false)
+    ctx.textarea.editorView.setSelection(2, 4)
+    expect(ctx.handler.handleKey(createEvent("backspace").event)).toBe(false)
+    expect(ctx.textarea.editorView.getSelectedText()).toBe("  ")
+    expect(ctx.textarea.plainText).toBe("    a  b")
   })
 
   test("a backward character selection indents whole lines as one undo step", () => {

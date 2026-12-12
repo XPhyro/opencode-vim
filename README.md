@@ -69,6 +69,7 @@ Toggle via command palette > `Toggle vim mode`.
 | Scroll                         | `Ctrl+e`, `Ctrl+y`, `Ctrl+d`, `Ctrl+u`, `Ctrl+f`, `Ctrl+b`                                              |
 | Insert / replace               | `i`, `I`, `a`, `A`, `o`, `O`, `R`                                                                       |
 | Indent / unindent              | `Tab`, `Shift+Tab` on the current line in insert mode or selected lines in either visual mode             |
+| Unindent in insert mode        | `Backspace` when only spaces or tabs precede the cursor on the current line                              |
 | Character / line edit          | `r`, `x`, `~`, `s`, `S`, `J`, `C`, `D`, `dd`, `cc`                                                      |
 | Word changes                   | `cw`, `cb`, `ce`, `cW`, `cE`, `ciw`, `caw`, `ciW`, `caW`                                                |
 | Word deletes                   | `dw`, `db`, `de`, `dW`, `dE`, `diw`, `daw`, `diW`, `daW`                                                |

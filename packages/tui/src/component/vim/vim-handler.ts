@@ -22,6 +22,7 @@ import {
   firstNonWhitespaceOperation,
   getLineColumn,
   indentLines,
+  inLeadingWhitespace,
   insertLineStart,
   joinLines,
   lineBeginningOperation,
@@ -2334,9 +2335,10 @@ export function createVimHandler(input: {
       }
 
       if (input.state.isInsert()) {
-        if (event.name === "tab" && !hasModifier(event)) {
+        const key = normalizedKeyName(event)
+        if (!hasModifier(event) && (key === "tab" || (key === "backspace" && inLeadingWhitespace(input.textarea())))) {
           clearEscapePending()
-          indentLines(input.textarea(), !!event.shift)
+          indentLines(input.textarea(), key === "backspace" || !!event.shift)
           event.preventDefault()
           return true
         }
@@ -2354,7 +2356,6 @@ export function createVimHandler(input: {
 
         // Two-key escape sequence support (e.g., "jk" to exit insert mode)
         if (escapeSeq) {
-          const key = normalizedKeyName(event)
           if (escapePending) {
             clearEscapePending()
             if (key === escapeSecond && !hasModifier(event)) {

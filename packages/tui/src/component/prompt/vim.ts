@@ -451,7 +451,7 @@ export function usePromptVim(opts: {
     },
   })
 
-  const handleTab = (ctx: CommandContext<Renderable, KeyEvent>) => vim.handleKey(ctx.event)
+  const handleIndent = (ctx: CommandContext<Renderable, KeyEvent>) => vim.handleKey(ctx.event)
   useBindings(() => ({
     target: opts.inputTarget,
     priority: 100,
@@ -462,8 +462,11 @@ export function usePromptVim(opts: {
       opts.mode() === "normal" &&
       (vimState.isInsert() || vimState.isVisual()),
     bindings: [
-      { key: "tab", desc: "Indent", group: "Prompt", cmd: handleTab },
-      { key: "shift+tab", desc: "Unindent", group: "Prompt", cmd: handleTab },
+      { key: "tab", desc: "Indent", group: "Prompt", cmd: handleIndent },
+      { key: "shift+tab", desc: "Unindent", group: "Prompt", cmd: handleIndent },
+      ...(vimState.isInsert()
+        ? [{ key: "backspace,shift+backspace", desc: "Unindent at leading whitespace", group: "Prompt", cmd: handleIndent }]
+        : []),
     ],
   }))
 

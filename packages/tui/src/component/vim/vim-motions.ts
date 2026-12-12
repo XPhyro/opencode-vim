@@ -995,6 +995,13 @@ function selectedRows(textarea: TextareaRenderable, anchor: number) {
   return { first: Math.min(row, other), last: Math.max(row, other) }
 }
 
+export function inLeadingWhitespace(textarea: TextareaRenderable) {
+  const { row, col } = textarea.logicalCursor
+  if (!col || textarea.editorView.hasSelection()) return false
+  const start = textarea.editBuffer.getLineStartOffset(row)
+  return /^[ \t]+$/.test(textarea.getTextRange(start, textarea.cursorOffset))
+}
+
 export function indentLines(textarea: TextareaRenderable, unindent: boolean, anchor = textarea.cursorOffset) {
   const lines = textarea.plainText.split("\n")
   const { first, last } = selectedRows(textarea, anchor)
